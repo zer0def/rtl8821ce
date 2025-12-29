@@ -27,6 +27,9 @@ void rtw_mi_update_union_chan_inf(_adapter *adapter, u8 ch, u8 offset , u8 bw)
 	iface_state->union_offset = offset;
 }
 
+#define adapter_to_dvobj_chk(var, obj)      if(!obj) return;     var = adapter_to_dvobj(obj);
+#define adapter_to_dvobj_ret(var, obj, ret) if(!obj) return ret; var = adapter_to_dvobj(obj);
+
 #ifdef DBG_IFACE_STATUS
 #ifdef CONFIG_P2P
 static u8 _rtw_mi_p2p_listen_scan_chk(_adapter *adapter)
@@ -477,7 +480,7 @@ static u8 _rtw_mi_process(_adapter *padapter, bool exclude_self,
 {
 	int i;
 	_adapter *iface;
-	struct dvobj_priv *dvobj = adapter_to_dvobj(padapter);
+	struct dvobj_priv *dvobj; adapter_to_dvobj_ret(dvobj, padapter, 0);
 
 	u8 ret = 0;
 
@@ -500,7 +503,7 @@ static u8 _rtw_mi_process_without_schk(_adapter *padapter, bool exclude_self,
 {
 	int i;
 	_adapter *iface;
-	struct dvobj_priv *dvobj = adapter_to_dvobj(padapter);
+	struct dvobj_priv *dvobj; adapter_to_dvobj_ret(dvobj, padapter, 0);
 
 	u8 ret = 0;
 
@@ -1083,7 +1086,7 @@ u8 rtw_mi_buddy_dequeue_writeport(_adapter *padapter)
 static void _rtw_mi_adapter_reset(_adapter *padapter , u8 exclude_self)
 {
 	int i;
-	struct dvobj_priv *dvobj = adapter_to_dvobj(padapter);
+	struct dvobj_priv *dvobj; adapter_to_dvobj_chk(dvobj, padapter);
 
 	for (i = 0; i < dvobj->iface_nums; i++) {
 		if (dvobj->padapters[i]) {
@@ -1290,14 +1293,14 @@ u8 rtw_mi_buddy_stay_in_p2p_mode(_adapter *padapter)
 _adapter *rtw_get_iface_by_id(_adapter *padapter, u8 iface_id)
 {
 	_adapter *iface = NULL;
-	struct dvobj_priv *dvobj = adapter_to_dvobj(padapter);
 
 	if ((padapter == NULL) || (iface_id >= CONFIG_IFACE_NUMBER)) {
 		rtw_warn_on(1);
 		return iface;
 	}
 
-	return  dvobj->padapters[iface_id];
+	struct dvobj_priv *dvobj = adapter_to_dvobj(padapter);
+	return dvobj->padapters[iface_id];
 }
 
 _adapter *rtw_get_iface_by_macddr(_adapter *padapter, const u8 *mac_addr)
@@ -1305,7 +1308,7 @@ _adapter *rtw_get_iface_by_macddr(_adapter *padapter, const u8 *mac_addr)
 	int i;
 	_adapter *iface = NULL;
 	u8 bmatch = _FALSE;
-	struct dvobj_priv *dvobj = adapter_to_dvobj(padapter);
+	struct dvobj_priv *dvobj; adapter_to_dvobj_ret(dvobj, padapter, NULL);
 
 	for (i = 0; i < dvobj->iface_nums; i++) {
 		iface = dvobj->padapters[i];
@@ -1325,7 +1328,7 @@ _adapter *rtw_get_iface_by_hwport(_adapter *padapter, u8 hw_port)
 	int i;
 	_adapter *iface = NULL;
 	u8 bmatch = _FALSE;
-	struct dvobj_priv *dvobj = adapter_to_dvobj(padapter);
+	struct dvobj_priv *dvobj; adapter_to_dvobj_ret(dvobj, padapter, NULL);
 
 	for (i = 0; i < dvobj->iface_nums; i++) {
 		iface = dvobj->padapters[i];
@@ -1440,9 +1443,9 @@ void rtw_mi_buddy_clone_bcmc_packet(_adapter *padapter, union recv_frame *precvf
 	s32 ret = _SUCCESS;
 	_adapter *iface = NULL;
 	union recv_frame *pcloneframe = NULL;
+	struct dvobj_priv *dvobj; adapter_to_dvobj_chk(dvobj, padapter);
 	struct recv_priv *precvpriv = &padapter->recvpriv;/*primary_padapter*/
 	_queue *pfree_recv_queue = &precvpriv->free_recv_queue;
-	struct dvobj_priv *dvobj = adapter_to_dvobj(padapter);
 	u8 *fhead = get_recvframe_data(precvframe);
 	u8 type = GetFrameType(fhead);
 
@@ -1472,7 +1475,7 @@ void rtw_mi_buddy_clone_bcmc_packet(_adapter *padapter, union recv_frame *precvf
 /*API be created temporary for MI, caller is interrupt-handler, PCIE's interrupt handler cannot apply to multi-AP*/
 _adapter *rtw_mi_get_ap_adapter(_adapter *padapter)
 {
-	struct dvobj_priv *dvobj = adapter_to_dvobj(padapter);
+	struct dvobj_priv *dvobj; adapter_to_dvobj_ret(dvobj, padapter, NULL);
 	int i;
 	_adapter *iface = NULL;
 
@@ -1492,7 +1495,7 @@ _adapter *rtw_mi_get_ap_adapter(_adapter *padapter)
 
 u8 rtw_mi_get_ld_sta_ifbmp(_adapter *adapter)
 {
-	struct dvobj_priv *dvobj = adapter_to_dvobj(adapter);
+	struct dvobj_priv *dvobj; adapter_to_dvobj_ret(dvobj, adapter, 0);
 	int i;
 	_adapter *iface = NULL;
 	u8 ifbmp = 0;
@@ -1511,7 +1514,7 @@ u8 rtw_mi_get_ld_sta_ifbmp(_adapter *adapter)
 
 u8 rtw_mi_get_ap_mesh_ifbmp(_adapter *adapter)
 {
-	struct dvobj_priv *dvobj = adapter_to_dvobj(adapter);
+	struct dvobj_priv *dvobj; adapter_to_dvobj_ret(dvobj, adapter, 0);
 	int i;
 	_adapter *iface = NULL;
 	u8 ifbmp = 0;
@@ -1532,7 +1535,7 @@ u8 rtw_mi_get_ap_mesh_ifbmp(_adapter *adapter)
 void rtw_mi_update_ap_bmc_camid(_adapter *padapter, u8 camid_a, u8 camid_b)
 {
 #ifdef CONFIG_CONCURRENT_MODE
-	struct dvobj_priv *dvobj = adapter_to_dvobj(padapter);
+	struct dvobj_priv *dvobj; adapter_to_dvobj_chk(dvobj, padapter);
 	struct macid_ctl_t *macid_ctl = dvobj_to_macidctl(dvobj);
 
 	int i;
@@ -1556,7 +1559,7 @@ void rtw_mi_update_ap_bmc_camid(_adapter *padapter, u8 camid_a, u8 camid_b)
 
 u8 rtw_mi_get_assoc_if_num(_adapter *adapter)
 {
-	struct dvobj_priv *dvobj = adapter_to_dvobj(adapter);
+	struct dvobj_priv *dvobj; adapter_to_dvobj_ret(dvobj, adapter, 0);
 	u8 n_assoc_iface = 0;
 #if 1
 	u8 i;
