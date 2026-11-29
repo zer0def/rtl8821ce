@@ -2238,10 +2238,25 @@ else
 
 export CONFIG_RTL8821CE = m
 
+# Kernels built with clang (CachyOS, and any distro kernel built with LLVM) bake
+# clang-only flags into the module build, and gcc aborts on them (-mllvm,
+# -fms-anonymous-structs, -fsplit-lto-unit). kbuild picks the clang toolchain
+# with LLVM=1, so match the target kernel's compiler family unless the caller
+# already set LLVM= itself.
+ifeq ($(LLVM),)
+KERNEL_CC_IS_CLANG := $(shell grep -qs '^CONFIG_CC_IS_CLANG=y' $(KSRC)/.config $(KSRC)/include/config/auto.conf /boot/config-$(KVER) 2>/dev/null && echo 1)
+ifeq ($(KERNEL_CC_IS_CLANG),1)
+LLVM := 1
+endif
+endif
+
+# Empty unless the target kernel was built with clang.
+LLVM_ARG := $(if $(filter 1,$(LLVM)),LLVM=1)
+
 all: modules
 
 modules:
-	$(MAKE) ARCH=$(ARCH) CROSS_COMPILE=$(CROSS_COMPILE) -C $(KSRC) M=$(shell pwd)  modules
+	$(MAKE) ARCH=$(ARCH) CROSS_COMPILE=$(CROSS_COMPILE) -C $(KSRC) M=$(shell pwd) $(LLVM_ARG) modules
 
 strip:
 	$(CROSS_COMPILE)strip $(MODULE_NAME).ko --strip-unneeded
